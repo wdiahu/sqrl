@@ -96,10 +96,30 @@ func TestSelectBuilderZeroOffsetLimit(t *testing.T) {
 	assert.Equal(t, expectedSql, sql)
 }
 
-
 func TestSelectBuilderFromSelect(t *testing.T) {
 	subQ := Select("c").From("d").Where(Eq{"i": 0})
 	b := Select("a", "b").FromSelect(subQ, "subq")
+	sql, args, err := b.ToSql()
+	assert.NoError(t, err)
+
+	expectedSql := "SELECT a, b FROM (SELECT c FROM d WHERE i = ?) AS subq"
+	assert.Equal(t, expectedSql, sql)
+
+	expectedArgs := []interface{}{0}
+	assert.Equal(t, expectedArgs, args)
+}
+
+func TestSelectBuilderFromSelectWithPojo(t *testing.T) {
+	s1 := struct {
+		C string `db:"c"`
+	}{}
+
+	s2 := struct {
+		A string `db:"a"`
+		B string `db:"b"`
+	}{}
+	subQ := SelectFromStruct(s1).From("d").Where(Eq{"i": 0})
+	b := SelectFromStruct(s2).FromSelect(subQ, "subq")
 	sql, args, err := b.ToSql()
 	assert.NoError(t, err)
 

@@ -15,6 +15,38 @@ func TestStatementBuilder(t *testing.T) {
 	assert.Equal(t, "SELECT test", db.LastExecSql)
 }
 
+func TestStatementWithPojo_WithTag(t *testing.T) {
+	db := &DBStub{}
+	sb := StatementBuilder.RunWith(db)
+
+	user := &struct {
+		Name             string `db:"user_name"`
+		Password         string `db:"password"`
+		otherField       string
+		limitSelectField string `db:"-"`
+	}{
+		Name:     "John Doe",
+		Password: "fgakfgkahfjka",
+	}
+	sb.SelectFromStruct(&user).Exec()
+	assert.Equal(t, "SELECT user_name, password", db.LastExecSql)
+}
+
+func TestStatementWithPojo_WithNoTag(t *testing.T) {
+	db := &DBStub{}
+	sb := StatementBuilder.RunWith(db)
+
+	user := &struct {
+		Name     string
+		Password string
+	}{
+		Name:     "John Doe",
+		Password: "fgakfgkahfjka",
+	}
+	sb.SelectFromStruct(&user).Exec()
+	assert.Equal(t, "SELECT Name, Password", db.LastExecSql)
+}
+
 func TestStatementBuilderPlaceholderFormat(t *testing.T) {
 	db := &DBStub{}
 	sb := StatementBuilder.RunWith(db).PlaceholderFormat(Dollar)
